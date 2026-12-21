@@ -100,8 +100,6 @@ class ZabbixMonitor(MonitoringBackend):
         Returns:
             True if successful, False otherwise
         """
-        global ZABBIX_DISCOVERY_SENT
-
         if not self.is_enabled():
             logger.debug("Zabbix monitoring not enabled in configuration.")
             return False
