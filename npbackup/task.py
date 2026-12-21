@@ -781,7 +781,8 @@ def _read_existing_scheduled_task_windows(
     ps_script = f"""$ErrorActionPreference = 'SilentlyContinue'
 $results = @()
 $taskNamesJson = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{ps_task_names_b64}'))
-$taskNames = @(ConvertFrom-Json $taskNamesJson)
+# Not @(...): Windows PowerShell 5.1 returns a JSON array as one object, which @() would wrap as a single item
+$taskNames = ConvertFrom-Json $taskNamesJson
 $dayNames = @('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday')
 $dayBits  = @(1,2,4,8,16,32,64)
 $monthBits = @(1,2,4,8,16,32,64,128,256,512,1024,2048)
@@ -883,8 +884,14 @@ Write-Output ('NPBACKUP_JSON_B64:' + [Convert]::ToBase64String([System.Text.Enco
         raw_tasks = [raw_tasks]
 
     for raw_task in raw_tasks:
-        task_name = raw_task.get("task_name", "")
-        if task_name not in task_lookup:
+        # A result without its name as a string is malformed: no task we asked for.
+        # Windows PowerShell 5.1 once returned every name as one array, which its
+        # ConvertTo-Json writes as an object
+        task_name = raw_task.get("task_name") if isinstance(raw_task, dict) else None
+        if not isinstance(task_name, str):
+            logger.debug(f"Skipping malformed scheduled task result: {raw_task}")
+            continue
+        if task_name not in task_lookup.keys():
             continue
 
         meta = task_lookup[task_name]
