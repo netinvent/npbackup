@@ -121,7 +121,6 @@ ENCRYPTED_OPTIONS = [
     "global_email.smtp_password",
     "global_zabbix.tls_key",
     "global_zabbix.psk",
-    "global_healthchecksio.password",
     "global_webhooks.password",
     "env.encrypted_env_variables",
     "global_options.auto_upgrade_server_password",
@@ -274,8 +273,6 @@ empty_config_dict = {
         "enabled": False,
         "url": None,
         "timeout": 10,  # in seconds
-        "username": None,
-        "password": None,
         "no_cert_verify": False,
     },
     "global_webhooks": {
