@@ -166,7 +166,8 @@ empty_config_dict = {
                 "stdin_filename": None,
                 "tags": [],
                 "pack_size": 0,  # integer, 4 is minimum, 16 is default with restic 0.18
-                "use_fs_snapshot": os.name == "nt",  # VSS is Windows-only, elsewhere restic would only warn on every backup
+                "use_fs_snapshot": os.name
+                == "nt",  # VSS is Windows-only, elsewhere restic would only warn on every backup
                 "ignore_cloud_files": True,
                 "one_file_system": False,
                 "priority": "low",

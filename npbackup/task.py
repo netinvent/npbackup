@@ -79,6 +79,7 @@ def get_task_args(task_type: str, force: bool = True) -> str:
         return "--backup --force" if force else "--backup"
     return f"--{SCHEDULER_TASKS[task_type]}"
 
+
 #### JSON extractor from string ####
 #### Blatantly stolen from https://stackoverflow.com/a/55525704/2635443
 
