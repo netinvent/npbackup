@@ -14,6 +14,7 @@ import os
 import FreeSimpleGUI as sg
 from ofunctions.platform import get_os
 from reskinner import reskin
+from darkdetect import isDark
 from npbackup.path_helper import BASEDIR
 from npbackup.gui.buttons import _after_element
 from resources.customization import (
@@ -48,7 +49,6 @@ if os.path.isfile(ttk_theme_path) and get_os() != "Darwin":
 else:
     HAVE_TTK_THEME = False
 
-CURRENT_THEME = SIMPLEGUI_THEME
 sg.DEFAULT_FONT = STANDARD_FONT
 
 # Make app DPI aware on Windows
@@ -94,7 +94,10 @@ WINDOW_SCALING = round(1.0 * get_scaling() * scaling_factor, 2)
 
 if WINDOW_SCALING:
     sg.set_options(scaling=WINDOW_SCALING)
-theme = os.environ.get("NPBACKUP_THEME", "light").lower()
+theme = os.environ.get("NPBACKUP_THEME", None)
+if theme is None:
+    theme = "dark" if isDark() else "light"
+theme = theme.lower()
 if theme == "dark":
     CURRENT_THEME = SIMPLEGUI_DARK_THEME
     CURRENT_TTK_THEME = "sun-valley-dark"
