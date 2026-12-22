@@ -88,7 +88,9 @@ def primitives():
         from Cryptodome.Cipher import AES
         from Cryptodome.PublicKey import ECC
         from Cryptodome.Protocol.DH import import_x25519_public_key, key_agreement
-    except Exception as exc:  # pylint: disable=W0703 (broad-except): not only ImportError
+    except (
+        Exception
+    ) as exc:  # pylint: disable=W0703 (broad-except): not only ImportError
         raise ExportRefused(
             "This build cannot seal for NPBackup 4.x, which needs pycryptodomex 3.23 or later "
             f"(this is Python {platform.python_version()}): {exc}",
@@ -102,18 +104,24 @@ def _labeled_extract(suite: bytes, salt: bytes, label: bytes, ikm: bytes) -> byt
     return hmac.new(salt, b"HPKE-v1" + suite + label + ikm, hashlib.sha256).digest()
 
 
-def _labeled_expand(suite: bytes, prk: bytes, label: bytes, info: bytes, length: int) -> bytes:
+def _labeled_expand(
+    suite: bytes, prk: bytes, label: bytes, info: bytes, length: int
+) -> bytes:
     """RFC 9180's LabeledExpand: HKDF-Expand, with SHA-256"""
     labeled = length.to_bytes(2, "big") + b"HPKE-v1" + suite + label + info
     output, block, counter = b"", b"", 1
     while len(output) < length:
-        block = hmac.new(prk, block + labeled + bytes([counter]), hashlib.sha256).digest()
+        block = hmac.new(
+            prk, block + labeled + bytes([counter]), hashlib.sha256
+        ).digest()
         output += block
         counter += 1
     return output[:length]
 
 
-def hpke_seal(recipient: bytes, info: bytes, associated: bytes, plaintext: bytes) -> bytes:
+def hpke_seal(
+    recipient: bytes, info: bytes, associated: bytes, plaintext: bytes
+) -> bytes:
     """
     HPKE's base mode, one message (RFC 9180, 4.1, 5.1, 5.2), for the X25519 public key
     recipient (its 32 bytes): the encapsulated key, then the ciphertext and its tag
@@ -126,10 +134,14 @@ def hpke_seal(recipient: bytes, info: bytes, associated: bytes, plaintext: bytes
         kdf=lambda shared: shared,
     )
     if not any(dh):
-        raise ExportRefused("The 4.x installer's key gives no shared secret: it is no key", 2)
+        raise ExportRefused(
+            "The 4.x installer's key gives no shared secret: it is no key", 2
+        )
     enc = ephemeral.public_key().export_key(format="raw")
     eae_prk = _labeled_extract(KEM_SUITE, b"", b"eae_prk", dh)
-    shared_secret = _labeled_expand(KEM_SUITE, eae_prk, b"shared_secret", enc + recipient, 32)
+    shared_secret = _labeled_expand(
+        KEM_SUITE, eae_prk, b"shared_secret", enc + recipient, 32
+    )
     context = (
         b"\x00"
         + _labeled_extract(HPKE_SUITE, b"", b"psk_id_hash", b"")
@@ -168,7 +180,9 @@ def seal(public_key: str, headers: list, payload: bytes) -> str:
     """
     _, raw = recipient_key(public_key)
     headers = list(headers) + [("Recipient", base64.b64encode(raw).decode("ascii"))]
-    associated = "".join(f"{name}: {value}\n" for name, value in headers).encode("utf-8")
+    associated = "".join(f"{name}: {value}\n" for name, value in headers).encode(
+        "utf-8"
+    )
     body = base64.b64encode(hpke_seal(raw, INFO, associated, payload)).decode("ascii")
     lines = [BEGIN] + [f"{name}: {value}" for name, value in headers] + [""]
     lines += [body[i : i + 64] for i in range(0, len(body), 64)]
@@ -199,7 +213,9 @@ def check_manager_passwords(found: list) -> None:
             f"{names} have a manager password: give it in NPBACKUP_MANAGER_PASSWORD", 74
         )
     for section, name, password in found:
-        if not hmac.compare_digest(str(password).encode("utf-8"), given.encode("utf-8")):
+        if not hmac.compare_digest(
+            str(password).encode("utf-8"), given.encode("utf-8")
+        ):
             # NPF-SEC: sleep to avoid brute force attacks
             sleep(2)
             raise ExportRefused(f"Wrong manager password for {section}.{name}", 74)

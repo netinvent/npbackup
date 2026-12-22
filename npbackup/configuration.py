@@ -121,7 +121,6 @@ ENCRYPTED_OPTIONS = [
     "global_email.smtp_password",
     "global_zabbix.tls_key",
     "global_zabbix.psk",
-    "global_healthchecksio.password",
     "global_webhooks.password",
     "env.encrypted_env_variables",
     "global_options.auto_upgrade_server_password",
@@ -167,7 +166,8 @@ empty_config_dict = {
                 "stdin_filename": None,
                 "tags": [],
                 "pack_size": 0,  # integer, 4 is minimum, 16 is default with restic 0.18
-                "use_fs_snapshot": os.name == "nt",  # VSS is Windows-only, elsewhere restic would only warn on every backup
+                "use_fs_snapshot": os.name
+                == "nt",  # VSS is Windows-only, elsewhere restic would only warn on every backup
                 "ignore_cloud_files": True,
                 "one_file_system": False,
                 "priority": "low",
@@ -274,8 +274,6 @@ empty_config_dict = {
         "enabled": False,
         "url": None,
         "timeout": 10,  # in seconds
-        "username": None,
-        "password": None,
         "no_cert_verify": False,
     },
     "global_webhooks": {
