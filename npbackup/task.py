@@ -80,6 +80,36 @@ def get_task_args(task_type: str, force: bool = True) -> str:
     return f"--{SCHEDULER_TASKS[task_type]}"
 
 
+def get_days_limited_to(days: Optional[List[str]]) -> List[str]:
+    """
+    The days of the week a task is limited to: none when every day is ticked,
+    which limits nothing, and is what the GUI ticks by default
+    """
+    if days and {day.lower() for day in days} != {
+        day.lower() for day in _WEEKDAY_NAMES_EN
+    }:
+        return list(days)
+    return []
+
+
+def can_limit_to_days(interval, interval_unit: str, days: Optional[List[str]]) -> bool:
+    """
+    Whether a schedule can be limited to the days of the week ticked
+    Every few days, and every few months, cannot: they run whatever the day of the week
+    """
+    if not get_days_limited_to(days):
+        return True
+    if interval_unit == "months":
+        return False
+    if interval_unit == "days":
+        try:
+            return int(interval) == 1
+        except (TypeError, ValueError):
+            # A bogus interval is refused for itself
+            return True
+    return True
+
+
 #### JSON extractor from string ####
 #### Blatantly stolen from https://stackoverflow.com/a/55525704/2635443
 
@@ -189,6 +219,15 @@ def create_scheduled_task(
             ]:
                 logger.error(f"Bogus day {day} given")
                 return False
+
+    # Every day ticked limits nothing, so that every few days, weeks or months keep their
+    # own schedule instead of running on each day ticked
+    days = get_days_limited_to(days)
+    if not can_limit_to_days(interval, interval_unit, days):
+        logger.error(
+            f"Every {interval} {interval_unit} cannot be limited to some days of the week: {', '.join(days)}"
+        )
+        return False
 
     # Make sure we have a full path to config_file if relative path is given
     if not config_file.is_absolute():
@@ -501,12 +540,17 @@ def _read_existing_scheduled_task_unix(
                     elif month_str.startswith("*/"):
                         task_info["interval"] = int(month_str[2:])
                         task_info["interval_unit"] = "months"
-                    elif str(job.dow) != "*":
-                        # Weekly schedule (cron cannot express multi-week intervals)
-                        # Mirrors WeeksInterval=1 returned by the Windows task reader
+                    elif dom_str.isdigit():
+                        # Every month on its day of the month: python-crontab writes every 1 month as *
+                        task_info["interval"] = 1
+                        task_info["interval_unit"] = "months"
+                    elif len(_parse_cron_dow_field(str(job.dow))) == 1:
+                        # Every week on its day (cron cannot express multi-week intervals),
+                        # as the Windows task reader reads a weekly task on one day
                         task_info["interval"] = 1
                         task_info["interval_unit"] = "weeks"
                     else:
+                        # Every day, maybe limited to the days of the week ticked
                         task_info["interval"] = 1
                         task_info["interval_unit"] = "days"
 
@@ -571,7 +615,12 @@ def create_scheduled_task_unix(
             job.minute.on(ref_time.minute)
             job.hour.every(interval)
     elif days:
-        # Weekly schedule, once per day at specified time
+        # Once on each day ticked: every day, or every week, limited to those days
+        # (every few days, or months, cannot be limited to some days)
+        if interval_unit == "weeks" and interval > 1:
+            logger.warning(
+                f"Cron cannot express 'every {interval} weeks' precisely. Using weekly schedule."
+            )
         dow_values = [_DOW_TO_CRON[d] for d in days]
         job.dow.on(*dow_values)
         job.minute.on(ref_time.minute)
@@ -968,10 +1017,15 @@ Write-Output ('NPBACKUP_JSON_B64:' + [Convert]::ToBase64String([System.Text.Enco
             elif trigger_type == "MSFT_TaskWeeklyTrigger":
                 task_info["days_of_week"] = trigger.get("days_of_week", [])
                 if not rep_interval:
-                    weeks_interval = trigger.get("weeks_interval")
-                    if weeks_interval:
-                        task_info["interval"] = int(weeks_interval)
+                    weeks_interval = int(trigger.get("weeks_interval") or 1)
+                    if weeks_interval > 1 or len(task_info["days_of_week"]) == 1:
+                        # Every N weeks, on the days it runs
+                        task_info["interval"] = weeks_interval
                         task_info["interval_unit"] = "weeks"
+                    else:
+                        # Every week on several days is every day, limited to those days
+                        task_info["interval"] = 1
+                        task_info["interval_unit"] = "days"
 
             # MSFT_TaskMonthlyTrigger
             elif trigger_type == "MSFT_TaskMonthlyTrigger":
@@ -1069,7 +1123,9 @@ def create_scheduled_task_windows(
             </ScheduleByWeek>
             </CalendarTrigger>"""
     elif days:
-        # Weekly schedule, run once per trigger day
+        # Once on each day ticked: every day, or every N weeks, limited to those days
+        # (every few days, or months, cannot be limited to some days)
+        weeks_interval = interval if interval_unit == "weeks" else 1
         days_xml = "\n                ".join(f"<{day.capitalize()} />" for day in days)
         trigger = f"""<CalendarTrigger>
             <StartBoundary>{start_date}</StartBoundary>
@@ -1078,17 +1134,20 @@ def create_scheduled_task_windows(
                 <DaysOfWeek>
                 {days_xml}
                 </DaysOfWeek>
-                <WeeksInterval>1</WeeksInterval>
+                <WeeksInterval>{weeks_interval}</WeeksInterval>
             </ScheduleByWeek>
             </CalendarTrigger>"""
     elif use_repetition:
-        # Repeat every N minutes/hours regardless of day
-        trigger = f"""<TimeTrigger>
+        # Repeat every N minutes/hours, every day
+        # Not a TimeTrigger: it fires once, so its repetition, which lasts a day, stopped after it
+        trigger = f"""<CalendarTrigger>
             {repetition_xml}
             <StartBoundary>{start_date}</StartBoundary>
-            <ExecutionTimeLimit>P1D</ExecutionTimeLimit>
             <Enabled>true</Enabled>
-            </TimeTrigger>"""
+            <ScheduleByDay>
+                <DaysInterval>1</DaysInterval>
+            </ScheduleByDay>
+            </CalendarTrigger>"""
     elif interval is not None and interval_unit == "days":
         # Every N days
         trigger = f"""<CalendarTrigger>

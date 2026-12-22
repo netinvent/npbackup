@@ -109,6 +109,7 @@ fr:
   run_task_as_explanation: Veuillez garder à l'esprit que laisser une tâche s'exécuter en tant qu'utilisateur spécifié enregistrera le mot de passe de l'utilisateur dans le gestionnaire de tâches Windows. Cela implique des risques potentiels de sécurité ainsi que des problèmes potentiels liés aux changements de mot de passe. Si vous souhaitez éviter cela, vous pouvez
   run_task_as_requires_user_and_password: L'exécution de la tâche en tant qu'utilisateur spécifié nécessite à la fois un nom d'utilisateur et un mot de passe
   task_invalid_date_format: Format de date érroné, tâche planifiée non crée
+  task_cannot_limit_to_days: Les sauvegardes tous les 2 jours ou plus, ou par mois, ne peuvent pas être limitées à certains jours de la semaine. Cochez tous les jours, ou choisissez une autre fréquence
   no_task_selected: Aucune tâche sélectionnée
   select_only_one_task: Veuillez sélectionner une seule tâche
   number_of_existing_backup_tasks: Nombre de tâches de sauvegarde existantes

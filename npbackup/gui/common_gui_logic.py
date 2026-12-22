@@ -1749,6 +1749,10 @@ def create_scheduled_task(
         if values[f"-DAY-{day}-"]:
             days.append(day)
 
+    if not npbackup.task.can_limit_to_days(interval, interval_unit, days):
+        popup_error(_t("config_gui.task_cannot_limit_to_days"))
+        return False, full_config
+
     # We also need to update the scheduling specific config values here
     if values["repo_opts.minimum_backup_age"]:
         try:
@@ -1910,7 +1914,8 @@ def update_task_ui_for_object(
         "Saturday",
         "Sunday",
     ]:
-        if day in task["days_of_week"]:
+        # A task not limited to some days of the week runs on all of them
+        if day in task["days_of_week"] or not task["days_of_week"]:
             window[f"-DAY-{day.lower()}-"].update(value=True)
         else:
             window[f"-DAY-{day.lower()}-"].update(value=False)

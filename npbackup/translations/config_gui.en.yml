@@ -108,6 +108,7 @@ en:
   run_task_as_explanation: Please bear in mind that letting a task run as specified user will save the user password in windows task manager. This implies potential security risks as well as potential issues with password changes. If you want to avoid this, you can let the task run as SYSTEM user but this may cause permission issues depending on your configuration. If you choose to run as specified user, you will need to enter credentials when creating the task and re-enter them if they change in the future when updating the task.
   run_task_as_requires_user_and_password: Running task as specified user requires both username and password
   task_invalid_date_format: Invalid date format, not creating scheduled task
+  task_cannot_limit_to_days: Backups every 2 days or more, or by months, cannot be limited to some days of the week. Tick every day, or choose another frequency
   no_task_selected: No task selected
   select_only_one_task: Please select only one task
   number_of_existing_backup_tasks: Number of existing backup tasks

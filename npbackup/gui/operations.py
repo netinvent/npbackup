@@ -140,6 +140,12 @@ def task_scheduler(config_file: Path, full_config: CommentedMap) -> None:
     )
     objects = npbackup.gui.common_gui_logic.get_objects(full_config)
     window["-OBJECT-SELECT-TASKS-"].update(objects[0], values=objects)
+    # Show the first task's settings, as the wizard does, rather than the form's defaults
+    if tasks:
+        window["-EXISTING-TASKS-"].update(select_rows=[0])
+        npbackup.gui.common_gui_logic.update_task_ui_for_object(
+            full_config, window, tasks[0]
+        )
     while True:
         event, values = window.read()
         if event in (sg.WIN_CLOSED, sg.WIN_X_EVENT, "--EXIT--"):
