@@ -1820,7 +1820,9 @@ class NPBackupRunner:
             policy = {}
             for entry in ["last", "hourly", "daily", "weekly", "monthly", "yearly"]:
                 value = self.repo_config.g(f"repo_opts.retention_policy.{entry}")
-                if value and value != "all":
+                if value == "all":
+                    policy[f"keep-{entry}"] = "unlimited"
+                elif value:
                     if (
                         not self.repo_config.g("repo_opts.retention_policy.keep_within")
                         or entry == "last"
