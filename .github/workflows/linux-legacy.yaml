@@ -1,0 +1,34 @@
+name: linux-legacy-tests
+
+on: [push, pull_request]
+
+jobs:
+  build:
+
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        # ubuntu-24.04 is the last image that github provides Python 3.8 and 3.9 for
+        # See manifest at https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json
+        os: [ubuntu-24.04]
+        python-version: ["3.8", "3.9"]
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v3
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install --upgrade setuptools
+        if [ -f npbackup/requirements.txt ]; then pip install -r npbackup/requirements.txt; fi
+    - name: Generate Report
+      env:
+        RUNNING_ON_GITHUB_ACTIONS: true
+      run: |
+        pip install pytest coverage
+        python -m coverage run -m pytest -vvs tests
+    - name: Upload Coverage to Codecov
+      uses: codecov/codecov-action@v3
