@@ -1186,11 +1186,17 @@ def _migrate_config_dict(
             if isinstance(full_config.g("global_email.recipients"), list) or isinstance(
                 full_config.g("global_email.recipients"), str
             ):
-                # Convert to list if single address was given
+                # Convert to list if comma separated addresses were given
                 if isinstance(full_config.g("global_email.recipients"), str):
                     full_config.s(
                         "global_email.recipients",
-                        [full_config.g("global_email.recipients")],
+                        [
+                            recipient.strip()
+                            for recipient in full_config.g(
+                                "global_email.recipients"
+                            ).split(",")
+                            if recipient.strip()
+                        ],
                     )
                 recipients = {
                     "on_backup_success": [],
