@@ -1381,14 +1381,24 @@ def handle_gui_events(
                 new_retention_policy,
             )
             logger.debug(f"Selected retention policy: {new_retention_policy}")
-            update_object_gui(
-                window=window,
-                full_config=full_config,
-                object_type=object_type,
-                object_name=object_name,
-                unencrypted=False,  # WIP
-                is_wizard=is_wizard,
-            )
+            retention_policy = new_retention_policy
+            if object_type == "repos":
+                repo_config, _ = npbackup.configuration.get_repo_config(
+                    full_config, object_name, eval_variables=False
+                )
+                retention_policy = repo_config.g("repo_opts.retention_policy")
+            for key, value in retention_policy.items():
+                if key not in ("ntp_server", "abort_on_ntp_failure"):
+                    update_gui_values(
+                        window=window,
+                        full_config=full_config,
+                        key=f"repo_opts.retention_policy.{key}",
+                        value=value,
+                        inherited=key not in new_retention_policy,
+                        object_type=object_type,
+                        unencrypted=False,  # WIP
+                        is_wizard=is_wizard,
+                    )
 
     # Add / remove elements from column
     # This part adds / removes new input elements into multirow columns
