@@ -1,12 +1,12 @@
-::@echo off
+@echo off
 
 :: Runs on Win10+ and provides restic binaries for Win7 without the need to rampup all intermediate go compilers
 
 :: Blatantly copied from https://gist.github.com/DRON-666/6e29eb6a8635fae9ab822782f34d8fd6
 :: with some mods to specify restic versions and produce both 32 and 64 bit executables
 
-SET RESTIC_VERSION=0.19.1
-SET GO_BINARIES_VERSION=1.25.12
+SET RESTIC_VERSION=0.20.0
+SET GO_BINARIES_VERSION=1.27.4
 
 SET LOG_FILE=%~n0.log
 SET BUILD_DIR=%~dp0BUILD
@@ -15,7 +15,7 @@ PUSHD BUILD
 
 set RESTIC_URL=https://github.com/restic/restic/releases/download/v%RESTIC_VERSION%/restic-%RESTIC_VERSION%.tar.gz
 set GO_BINARIES_VERSION=https://go.dev/dl/go%GO_BINARIES_VERSION%.windows-amd64.zip
-set PATCH_URL=https://gist.github.com/DRON-666/6e29eb6a8635fae9ab822782f34d8fd6/raw/win7sup25.diff
+set PATCH_URL=https://gist.github.com/DRON-666/6e29eb6a8635fae9ab822782f34d8fd6/raw/win7sup27.diff
 set BUSYBOX_URL=https://frippery.org/files/busybox/busybox64.exe
 set BUSYBOX=%BUILD_DIR%\busybox64.exe
 set GOTOOLCHAIN=local
